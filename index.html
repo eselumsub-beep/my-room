@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="My Room" />
+  <meta name="theme-color" content="#F6F6F4" />
+  <title>My Room</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans JP"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            ink: {
+              950: '#111113',
+              800: '#27272A',
+              600: '#52525B',
+              500: '#6E6E73',
+              400: '#9A9AA1',
+            },
+            canvas: '#F6F6F4',
+            vermilion: '#D9483B',
+            sage: '#2E7D5B',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 20% 10%, #ECECE8 0%, #E2E2DD 55%, #D8D8D2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+      color: #111113;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* スマホ実機では全画面、PCではプロダクトフレーム */
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 430px;
+      max-height: 932px;
+      overflow: hidden;
+      background: #F6F6F4;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 1px 2px rgba(17, 17, 19, 0.04),
+        0 24px 64px -16px rgba(17, 17, 19, 0.22),
+        0 0 0 1px rgba(17, 17, 19, 0.06);
+    }
+
+    @media (min-width: 460px) {
+      #app-shell {
+        border-radius: 44px;
+        height: min(93dvh, 886px);
+        box-shadow:
+          0 0 0 8px #18181B,
+          0 0 0 9px rgba(255, 255, 255, 0.14),
+          0 32px 80px -18px rgba(17, 17, 19, 0.36);
+      }
+    }
+
+    /* 微細なフィルムグレイン（質感演出） */
+    .noise-overlay {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+    }
+
+    /* ガラスBentoカード（多層シャドウ＋内側ハイライト＋1px透過ボーダー） */
+    .bento-glass {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.72) 100%);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid rgba(17, 17, 19, 0.075);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 6px -1px rgba(17, 17, 19, 0.04),
+        0 12px 28px -8px rgba(17, 17, 19, 0.08);
+      transition: transform 0.32s var(--ease-out-expo), box-shadow 0.32s var(--ease-out-expo), background 0.32s var(--ease-out-expo);
+    }
+
+    .bento-glass-interactive:hover {
+      transform: translateY(-1.5px);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 255, 255, 0.8) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 4px 10px -2px rgba(17, 17, 19, 0.05),
+        0 16px 32px -10px rgba(17, 17, 19, 0.11);
+    }
+    .bento-glass-interactive:active {
+      transform: scale(0.985);
+    }
+
+    /* サーフェスカード（シート内用） */
+    .surface-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAF9F7 100%);
+      border: 1px solid rgba(17, 17, 19, 0.075);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 1px 2px rgba(17, 17, 19, 0.03),
+        0 8px 20px -8px rgba(17, 17, 19, 0.05);
+    }
+
+    /* フローティングドックボタン */
+    .dock-btn {
+      transition: transform 0.34s var(--ease-out-expo);
+    }
+    .dock-btn:hover {
+      transform: translateY(-2px);
+    }
+    .dock-btn:active {
+      transform: scale(0.94);
+    }
+    .dock-orb {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 248, 246, 0.78) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(17, 17, 19, 0.085);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 2px 6px rgba(17, 17, 19, 0.05),
+        0 10px 22px -6px rgba(17, 17, 19, 0.11);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .dock-btn:hover .dock-orb {
+      border-color: rgba(17, 17, 19, 0.18);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(252, 252, 250, 0.9) 100%);
+    }
+
+    /* CTAボタン（矢印スライド付き） */
+    .cta-primary {
+      background: linear-gradient(180deg, #1C1C1F 0%, #111113 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 2px 4px rgba(17, 17, 19, 0.12),
+        0 10px 22px -6px rgba(17, 17, 19, 0.28);
+      transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s var(--ease-out-expo), background 0.3s ease;
+    }
+    .cta-primary:hover {
+      transform: translateY(-1.5px);
+      background: linear-gradient(180deg, #27272B 0%, #141417 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 4px 8px rgba(17, 17, 19, 0.14),
+        0 14px 28px -8px rgba(17, 17, 19, 0.34);
+    }
+    .cta-primary:active {
+      transform: scale(0.975);
+    }
+    .cta-primary .cta-arrow {
+      transition: transform 0.3s var(--ease-out-expo);
+    }
+    .cta-primary:hover .cta-arrow {
+      transform: translateX(3px);
+    }
+
+    /* ボトムシート */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s var(--ease-out-expo);
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.44s var(--ease-out-expo);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* シート内スタガーアニメーション */
+    @keyframes staggerFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .stagger-item {
+      opacity: 0;
+      animation: staggerFadeUp 0.46s var(--ease-out-expo) forwards;
+    }
+    .stagger-1 { animation-delay: 0.03s; }
+    .stagger-2 { animation-delay: 0.08s; }
+    .stagger-3 { animation-delay: 0.13s; }
+    .stagger-4 { animation-delay: 0.18s; }
+
+    /* キャラの繊細な呼吸アニメーション */
+    @keyframes gentleBreathe {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .char-breathe {
+      animation: gentleBreathe 5s ease-in-out infinite;
+    }
+
+    /* スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* トースト */
+    #toast {
+      transition: opacity 0.32s var(--ease-out-expo), transform 0.32s var(--ease-out-expo);
+    }
+
+    /* カスタムレンジスライダー */
+    input[type="range"].minimal-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(17, 17, 19, 0.12);
+      outline: none;
+    }
+    input[type="range"].minimal-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #111113;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(17, 17, 19, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- アプリ本体シェル -->
+  <div id="app-shell">
+
+    <!-- 背景レイヤー（建築的ミニマルルームSVG or カスタム画像） -->
+    <div id="bg-layer" class="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none">
+      <svg id="default-room-svg" class="w-full h-full object-cover" viewBox="0 0 430 932" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="archWall" x1="0" y1="0" x2="0.2" y2="1">
+            <stop offset="0%" stop-color="#F7F6F3" />
+            <stop offset="55%" stop-color="#EFEDE8" />
+            <stop offset="100%" stop-color="#E4E1DA" />
+          </linearGradient>
+          <linearGradient id="archFloor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#DFDCD5" />
+            <stop offset="100%" stop-color="#D2CFC7" />
+          </linearGradient>
+          <linearGradient id="windowSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#E5ECEF" />
+            <stop offset="65%" stop-color="#F3F5F4" />
+            <stop offset="100%" stop-color="#FAF7F0" />
+          </linearGradient>
+          <linearGradient id="lightShaft" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58" />
+            <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="softShadow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#111113" stop-opacity="0.06" />
+            <stop offset="100%" stop-color="#111113" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- 壁面 -->
+        <rect width="430" height="932" fill="url(#archWall)" />
+        <!-- 建築的な壁面の陰影ライン -->
+        <rect x="296" y="0" width="134" height="690" fill="url(#softShadow)" />
+        <line x1="296" y1="0" x2="296" y2="690" stroke="#111113" stroke-opacity="0.045" stroke-width="1" />
+
+        <!-- 巾木と床 -->
+        <rect x="0" y="688" width="430" height="6" fill="#E8E5DE" />
+        <line x1="0" y1="688" x2="430" y2="688" stroke="#111113" stroke-opacity="0.06" stroke-width="1" />
+        <rect x="0" y="694" width="430" height="238" fill="url(#archFloor)" />
+
+        <!-- 左側のトールウィンドウ（建築的な細フレーム） -->
+        <g transform="translate(26, 170)">
+          <rect x="0" y="0" width="144" height="430" rx="2" fill="url(#windowSky)" stroke="#D9D6CE" stroke-width="2" />
+          <!-- 繊細な窓桟 -->
+          <line x1="72" y1="0" x2="72" y2="430" stroke="#E8E6E0" stroke-width="3" />
+          <line x1="0" y1="215" x2="144" y2="215" stroke="#E8E6E0" stroke-width="3" />
+          <!-- 遠景のミニマルな水平ライン -->
+          <rect x="2" y="368" width="140" height="60" fill="#DDE2E4" opacity="0.55" />
+          <line x1="2" y1="368" x2="142" y2="368" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1" />
+        </g>
+
+        <!-- 窓から斜めに差し込む自然光 -->
+        <polygon points="28,172 170,172 395,740 120,740" fill="url(#lightShaft)" />
+        <!-- 壁に落ちる繊細な窓枠のハイライト -->
+        <polygon points="186,250 264,282 264,458 186,422" fill="#FFFFFF" fill-opacity="0.22" />
+
+        <!-- 右側のミニマルな壁掛けアートフレーム＆サイドテーブル -->
+        <g transform="translate(318, 250)">
+          <rect x="0" y="0" width="84" height="114" rx="2" fill="#FAFAF8" stroke="#111113" stroke-opacity="0.1" stroke-width="1.2" />
+          <rect x="10" y="10" width="64" height="94" fill="#F0EEEA" />
+          <circle cx="42" cy="54" r="18" fill="#D5D2CA" />
+          <line x1="24" y1="84" x2="60" y2="84" stroke="#111113" stroke-opacity="0.18" stroke-width="1.2" />
+        </g>
+        <g transform="translate(308, 530)">
+          <rect x="0" y="0" width="122" height="158" rx="3" fill="#F5F4F0" stroke="#111113" stroke-opacity="0.06" stroke-width="1" />
+          <line x1="0" y1="54" x2="122" y2="54" stroke="#111113" stroke-opacity="0.05" stroke-width="1" />
+          <line x1="0" y1="108" x2="122" y2="108" stroke="#111113" stroke-opacity="0.05" stroke-width="1" />
+        </g>
+
+        <!-- 床の柔らかな接地影 -->
+        <ellipse cx="215" cy="835" rx="145" ry="26" fill="#111113" fill-opacity="0.045" />
+      </svg>
+
+      <!-- カスタム背景画像 -->
+      <img id="custom-bg-img" class="hidden w-full h-full object-cover" alt="カスタム背景" />
+      <!-- 微細ノイズオーバーレイ -->
+      <div class="noise-overlay absolute inset-0"></div>
+    </div>
+
+    <!-- 中央キャラクターレイヤー（吹き出し・セリフなし） -->
+    <div id="char-layer" class="absolute inset-0 z-10 flex items-end justify-center pointer-events-none overflow-hidden">
+      <div id="char-wrapper" class="char-breathe flex items-end justify-center w-full" style="transform-origin: bottom center;">
+        <!-- 洗練されたモノトーン＋控えめな差し色のエディトリアル調立ち絵SVG -->
+        <svg id="default-char-svg" viewBox="0 0 360 560" class="w-[80%] max-w-[332px] h-auto drop-shadow-[0_18px_28px_rgba(17,17,19,0.14)]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1E1F24" />
+              <stop offset="100%" stop-color="#121316" />
+            </linearGradient>
+            <linearGradient id="coatGrad" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stop-color="#27282E" />
+              <stop offset="100%" stop-color="#17181C" />
+            </linearGradient>
+            <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FBF3EC" />
+              <stop offset="100%" stop-color="#F2E2D5" />
+            </linearGradient>
+          </defs>
+
+          <!-- 後ろ髪（ストレートロング・シャープな輪郭） -->
+          <path d="M106,126 C86,214 78,364 72,560 L288,560 C282,364 274,214 254,126 C242,58 118,58 106,126 Z" fill="url(#hairGrad)" />
+          <path d="M114,150 C102,240 94,380 90,560 L122,560 L130,260 Z" fill="#2A2C34" opacity="0.4" />
+          <path d="M246,150 C258,240 266,380 270,560 L238,560 L230,260 Z" fill="#2A2C34" opacity="0.4" />
+
+          <!-- 首 -->
+          <rect x="165" y="218" width="30" height="40" rx="12" fill="url(#skinGrad)" />
+          <path d="M165,224 Q180,238 195,224 L195,236 Q180,248 165,236 Z" fill="#DEC7B7" opacity="0.7" />
+
+          <!-- モードなテーラードジャケット＋ハイネック -->
+          <g>
+            <!-- オフホワイトのハイネックインナー -->
+            <path d="M160,244 L200,244 L206,318 L154,318 Z" fill="#F4F3EF" />
+            <line x1="164" y1="252" x2="196" y2="252" stroke="#111113" stroke-opacity="0.08" stroke-width="1" />
+
+            <!-- テーラードジャケット本体 -->
+            <path d="M116,264 C132,250 152,246 160,248 L180,322 L200,248 C208,246 228,250 244,264 L260,444 L244,500 L116,500 L100,444 Z" fill="url(#coatGrad)" />
+            <!-- ラペル（襟）ライン -->
+            <path d="M160,248 L142,292 L156,298 L146,320 L180,330" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M200,248 L218,292 L204,298 L214,320 L180,330" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.4" stroke-linejoin="round" />
+            <!-- 控えめなバーミリオンの胸元アクセントピン -->
+            <circle cx="212" cy="306" r="3" fill="#D9483B" />
+            <!-- ミニマルボタン -->
+            <circle cx="180" cy="364" r="3.5" fill="#3F414B" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1" />
+            <circle cx="180" cy="402" r="3.5" fill="#3F414B" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1" />
+
+            <!-- 腕 -->
+            <path d="M116,264 C96,296 90,384 88,484 L116,486 C118,394 124,322 132,292 Z" fill="#18191E" />
+            <path d="M244,264 C264,296 270,384 272,484 L244,486 C242,394 236,322 228,292 Z" fill="#18191E" />
+            <!-- カフス -->
+            <line x1="89" y1="472" x2="115" y2="473" stroke="#F4F3EF" stroke-opacity="0.7" stroke-width="2" />
+            <line x1="245" y1="473" x2="271" y2="472" stroke="#F4F3EF" stroke-opacity="0.7" stroke-width="2" />
+
+            <!-- ボトムス（プリーツスカート） -->
+            <path d="M116,496 L244,496 L260,560 L100,560 Z" fill="#121317" />
+            <line x1="148" y1="496" x2="140" y2="560" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1.5" />
+            <line x1="180" y1="496" x2="180" y2="560" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1.5" />
+            <line x1="212" y1="496" x2="220" y2="560" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1.5" />
+          </g>
+
+          <!-- 顔（シャープで静謐な輪郭） -->
+          <path d="M128,132 C128,184 146,222 180,228 C214,222 232,184 232,132 C232,90 212,74 180,74 C148,74 128,90 128,132 Z" fill="url(#skinGrad)" />
+
+          <!-- 目（落ち着いたダーククリムゾン×スレート） -->
+          <g transform="translate(150, 162)">
+            <ellipse cx="0" cy="2" rx="11.5" ry="9" fill="#FFFFFF" />
+            <ellipse cx="1" cy="2.5" rx="7" ry="8" fill="#8E2D2D" />
+            <ellipse cx="1" cy="3.5" rx="4" ry="5" fill="#2B1214" />
+            <circle cx="-2.5" cy="-0.5" r="2.2" fill="#FFFFFF" />
+            <path d="M-13,-1 C-7,-10 7,-10 12,-2" fill="none" stroke="#18191D" stroke-width="2.8" stroke-linecap="round" />
+          </g>
+          <g transform="translate(210, 162)">
+            <ellipse cx="0" cy="2" rx="11.5" ry="9" fill="#FFFFFF" />
+            <ellipse cx="-1" cy="2.5" rx="7" ry="8" fill="#8E2D2D" />
+            <ellipse cx="-1" cy="3.5" rx="4" ry="5" fill="#2B1214" />
+            <circle cx="-3.5" cy="-0.5" r="2.2" fill="#FFFFFF" />
+            <path d="M-12,-2 C-7,-10 7,-10 13,-1" fill="none" stroke="#18191D" stroke-width="2.8" stroke-linecap="round" />
+          </g>
+
+          <!-- 鼻・ミニマルな口元 -->
+          <path d="M180,180 L179,185" stroke="#CCAFA0" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M172,201 Q180,206 188,201" fill="none" stroke="#B87E74" stroke-width="1.8" stroke-linecap="round" />
+
+          <!-- 前髪・サイド髪 -->
+          <path d="M114,138 C114,76 142,56 180,56 C218,56 246,76 246,138 C242,126 236,118 228,114 L224,152 L214,120 L204,154 L192,118 L180,156 L168,118 L156,154 L146,120 L136,152 L132,114 C124,118 118,126 114,138 Z" fill="url(#hairGrad)" />
+          <path d="M116,126 C108,194 108,266 118,328 C126,274 126,198 130,142 Z" fill="#1A1B20" />
+          <path d="M244,126 C252,194 252,266 242,328 C234,274 234,198 230,142 Z" fill="#1A1B20" />
+          <!-- 繊細な天使の輪ハイライト -->
+          <path d="M142,106 Q180,96 218,106" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+
+        <!-- カスタムキャラクター画像 -->
+        <img id="custom-char-img" class="hidden max-w-[92%] max-h-[68dvh] object-contain drop-shadow-[0_18px_30px_rgba(17,17,19,0.18)]" alt="カスタムキャラクター" />
+      </div>
+    </div>
+
+    <!-- UIフロントレイヤー -->
+    <div class="relative z-20 flex flex-col justify-between h-full px-4" style="padding-top: calc(var(--safe-top) + 12px); padding-bottom: calc(var(--safe-bottom) + 16px);">
+
+      <!-- 上部エリア：ミニマルヘッダー ＋ Bento Grid ウィジェット -->
+      <div class="space-y-2.5">
+        <!-- ヘッダー -->
+        <header class="flex items-center justify-between px-0.5">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-950"></span>
+            <h1 id="header-title" class="text-[13px] font-bold tracking-[-0.01em] text-ink-950">My Room</h1>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- タイマー稼働中ミニピル -->
+            <button id="mini-timer-pill" onclick="openSheet('timer')" class="hidden items-center gap-1.5 bg-ink-950 text-white text-[11px] font-semibold tabular-nums px-2.5 py-1 rounded-full shadow-md transition active:scale-95">
+              <span class="w-1.5 h-1.5 rounded-full bg-vermilion animate-pulse"></span>
+              <span id="mini-timer-text">25:00</span>
+            </button>
+            <!-- 天気手動更新 -->
+            <button onclick="fetchWeather(true)" aria-label="天気を更新" class="bento-glass w-8 h-8 rounded-full flex items-center justify-center text-ink-600 hover:text-ink-950 active:scale-90 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- 上部Bento Grid（非対称2段構成） -->
+        <section class="grid grid-cols-12 gap-2">
+          <!-- 左大セル：現在時刻＋日付 -->
+          <div class="col-span-7 bento-glass rounded-[22px] p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span id="clock-date" class="text-[11px] font-semibold text-ink-500 tracking-[-0.01em]">12月30日 (水)</span>
+              <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-400">Local</span>
+            </div>
+            <div class="flex items-baseline mt-1.5 tabular-nums">
+              <span id="clock-hm" class="text-[2.35rem] leading-none font-bold tracking-[-0.045em] text-ink-950">12:00</span>
+              <span id="clock-sec" class="text-xs font-semibold text-ink-400 ml-1 tracking-[-0.02em]">00</span>
+            </div>
+          </div>
+
+          <!-- 右上セル：天気 -->
+          <button onclick="openSheet('settings')" class="col-span-5 bento-glass bento-glass-interactive rounded-[22px] p-3.5 flex flex-col justify-between text-left">
+            <div class="flex items-center justify-between w-full">
+              <span id="weather-city" class="text-[11px] font-semibold text-ink-500 truncate">東京</span>
+              <span id="weather-icon" class="text-ink-800 shrink-0"></span>
+            </div>
+            <div class="mt-1">
+              <div class="flex items-baseline gap-1.5">
+                <span id="weather-temp" class="text-xl font-bold tracking-[-0.03em] text-ink-950 tabular-nums">--°</span>
+                <span id="weather-rain" class="text-[10px] font-semibold text-ink-500 tabular-nums">--%</span>
+              </div>
+              <div id="weather-sub" class="text-[10px] font-medium text-ink-400 tabular-nums mt-0.5">H --° / L --°</div>
+            </div>
+          </button>
+
+          <!-- 下部ワイドセル：残り使用可能額（タップでお金パネルへ直行） -->
+          <button onclick="openSheet('money')" class="col-span-12 bento-glass bento-glass-interactive rounded-[20px] px-4 py-3 text-left group">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">Available Balance</span>
+                  <svg class="w-3 h-3 text-ink-400 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M5 12h14M13 5l7 7-7 7" />
+                  </svg>
+                </div>
+                <div id="widget-balance" class="text-xl font-bold tracking-[-0.035em] text-ink-950 tabular-nums mt-0.5">¥0</div>
+              </div>
+
+              <div class="text-right shrink-0 w-32">
+                <div class="flex items-center justify-end gap-1 text-[10px] font-medium text-ink-500 tabular-nums">
+                  <span>今月の支出</span>
+                  <span id="widget-expense" class="font-bold text-ink-800">¥0</span>
+                </div>
+                <!-- 収支バランスバー -->
+                <div class="w-full h-1.5 bg-black/[0.06] rounded-full overflow-hidden mt-1.5">
+                  <div id="widget-balance-bar" class="h-full bg-ink-950 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </button>
+        </section>
+      </div>
+
+      <!-- 中央〜下部：左右4個ずつのフローティングドック -->
+      <div class="flex items-center justify-between my-auto pt-3">
+        <!-- 左側4アイコン -->
+        <div class="flex flex-col gap-3.5 items-center">
+          <!-- カレンダー -->
+          <button onclick="openSheet('calendar')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">カレンダー</span>
+          </button>
+
+          <!-- タスク -->
+          <button onclick="openSheet('tasks')" class="dock-btn relative flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </div>
+            <span id="task-badge" class="hidden absolute -top-1.5 right-0 min-w-[20px] h-[20px] px-1 rounded-full bg-ink-950 text-white text-[10px] font-bold tabular-nums flex items-center justify-center shadow-sm border-2 border-[#F6F6F4]">0</span>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">タスク</span>
+          </button>
+
+          <!-- タイマー -->
+          <button onclick="openSheet('timer')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2M9 2h6M12 2v3" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">タイマー</span>
+          </button>
+
+          <!-- メモ -->
+          <button onclick="openSheet('notes')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">メモ</span>
+          </button>
+        </div>
+
+        <!-- 右側4アイコン -->
+        <div class="flex flex-col gap-3.5 items-center">
+          <!-- カウントダウン -->
+          <button onclick="openSheet('countdown')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M5 22h14M5 2h14" />
+                <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+                <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.01em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">カウント</span>
+          </button>
+
+          <!-- お金 -->
+          <button onclick="openSheet('money')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M2 10h20M16 14h2" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">お金</span>
+          </button>
+
+          <!-- 勉強 -->
+          <button onclick="openSheet('study')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">勉強</span>
+          </button>
+
+          <!-- 設定 -->
+          <button onclick="openSheet('settings')" class="dock-btn flex flex-col items-center gap-1.5">
+            <div class="dock-orb w-12 h-12 rounded-[16px] flex items-center justify-center text-ink-950">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <span class="text-[10px] font-semibold tracking-[0.02em] text-ink-800 bg-white/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-black/[0.05]">設定</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="h-1"></div>
+    </div>
+
+    <!-- ボトムシート（共通モーダル） -->
+    <div id="sheet-backdrop" class="sheet-backdrop absolute inset-0 z-40 bg-ink-950/35 backdrop-blur-[4px] flex items-end" onclick="closeSheetOnBackdrop(event)">
+      <div id="sheet-panel" class="sheet-panel w-full bg-[#F6F6F4] rounded-t-[30px] shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border-t border-white/80" style="padding-bottom: var(--safe-bottom);">
+        <!-- シートハンドル＆ヘッダー -->
+        <div class="pt-3 pb-3.5 px-5 bg-white/85 backdrop-blur-md border-b border-black/[0.06] shrink-0">
+          <div class="w-9 h-1 rounded-full bg-black/15 mx-auto mb-3"></div>
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div id="sheet-eyebrow" class="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">MODULE</div>
+              <h2 id="sheet-title" class="text-[22px] font-bold tracking-[-0.03em] text-ink-950 leading-tight mt-0.5">タイトル</h2>
+            </div>
+            <button onclick="closeSheet()" aria-label="閉じる" class="w-9 h-9 rounded-full bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-ink-600 transition active:scale-90">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- コンテンツ領域 -->
+        <div id="sheet-content" class="p-5 overflow-y-auto no-scrollbar flex-1 space-y-5">
+          <!-- 各機能のUIがここに描画される -->
+        </div>
+      </div>
+    </div>
+
+    <!-- カスタム確認モーダル（confirm()不使用） -->
+    <div id="confirm-modal" class="hidden absolute inset-0 z-50 bg-ink-950/45 backdrop-blur-[4px] flex items-center justify-center p-6">
+      <div class="bg-white rounded-[26px] p-6 w-full max-w-xs shadow-2xl border border-black/[0.06] space-y-4">
+        <div class="w-10 h-10 rounded-2xl bg-vermilion/10 text-vermilion flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <path d="M12 9v4M12 17h.01" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold tracking-[-0.02em] text-ink-950">確認</h3>
+          <p id="confirm-msg" class="text-xs text-ink-500 leading-relaxed mt-1.5"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="resolveConfirm(false)" class="py-2.5 rounded-xl bg-black/[0.05] text-ink-800 text-xs font-semibold active:scale-95 transition">キャンセル</button>
+          <button onclick="resolveConfirm(true)" class="py-2.5 rounded-xl bg-vermilion text-white text-xs font-semibold active:scale-95 transition">削除を実行</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="pointer-events-none opacity-0 translate-y-2 absolute bottom-7 left-1/2 -translate-x-1/2 z-50 bg-ink-950 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl border border-white/10 whitespace-nowrap flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">保存しました</span>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 状態管理（localStorage）と定数
+    // =========================================================================
+    const STORAGE_KEY = 'myroom_dashboard_v2';
+    const STUDY_LOGS_KEY = 'myroom_study_logs';
+
+    const CITIES = {
+      tokyo:   { name: '東京', lat: 35.6895, lon: 139.6917 },
+      osaka:   { name: '大阪', lat: 34.6937, lon: 135.5023 },
+      nagoya:  { name: '名古屋', lat: 35.1815, lon: 136.9066 },
+      fukuoka: { name: '福岡', lat: 33.5902, lon: 130.4017 },
+      sapporo: { name: '札幌', lat: 43.0618, lon: 141.3545 },
+      sendai:  { name: '仙台', lat: 38.2682, lon: 140.8694 },
+      naha:    { name: '那覇', lat: 26.2124, lon: 127.6809 }
+    };
+
+    const MONEY_CATEGORIES = {
+      expense: ['食費', 'コンビニ', '交通費', '日用品', '交際費', '趣味'],
+      income:  ['バイト', '仕送り', '臨時収入', 'その他']
+    };
+
+    const ARROW_SVG = `<svg class="cta-arrow w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>`;
+    const TRASH_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+    const defaultState = {
+      tasks: [
+        { id: 't1', text: 'Safariの共有メニューからホーム画面に追加', done: false, priority: 'high' }
+      ],
+      events: {},
+      notes: [
+        { id: 'n1', title: 'My Room の使い方', body: '設定パネルから好きな透過PNGキャラクターや背景画像をアップロードできます。データはすべて端末内に保存されます。', pinned: true, updatedAt: Date.now() }
+      ],
+      countdowns: [
+        { id: 'c1', title: '次のマイルストーン', date: getFutureDateStr(30) }
+      ],
+      transactions: [],
+      settings: {
+        appTitle: 'My Room',
+        cityKey: 'tokyo',
+        customLat: null,
+        customLon: null,
+        customCityName: '',
+        charImage: null,
+        charScale: 100,
+        charOffsetY: 0,
+        bgImage: null,
+        studyUrl: './study/index.html'
+      }
+    };
+
+    let state = loadState();
+    let currentSheet = null;
+
+    // 各パネルの一時UI状態
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let calSelectedDate = getTodayStr();
+
+    let taskFilter = 'all'; // 'all' | 'active' | 'done'
+    let taskNewPriority = 'normal'; // 'normal' | 'high'
+
+    let moneyViewYear = new Date().getFullYear();
+    let moneyViewMonth = new Date().getMonth();
+    let moneyInputType = 'expense';
+
+    let editingNoteId = null;
+
+    // タイマー状態
+    let timerTotalSec = 25 * 60;
+    let timerRemainSec = 25 * 60;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        // 旧バージョンからの移行もサポート
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('myroom_dashboard_v1');
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateHomeWidgets();
+      } catch (e) {
+        showToast('保存容量の上限に達しました。画像を小さくしてください');
+      }
+    }
+
+    // =========================================================================
+    // 2. ユーティリティ
+    // =========================================================================
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getFutureDateStr(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatYen(num) {
+      const sign = num < 0 ? '-' : '';
+      return `${sign}¥${Math.abs(Math.round(num)).toLocaleString()}`;
+    }
+
+    function formatShortDate(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function genId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function askConfirm(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      confirmCallback = onConfirm;
+    }
+
+    function resolveConfirm(ok) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (ok && typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // 3. 時計・天気・ホームBento更新
+    // =========================================================================
+    function updateClock() {
+      const now = new Date();
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      document.getElementById('clock-date').textContent = `${now.getMonth() + 1}月${now.getDate()}日 (${days[now.getDay()]})`;
+      document.getElementById('clock-hm').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      document.getElementById('clock-sec').textContent = String(now.getSeconds()).padStart(2, '0');
+    }
+
+    function getWeatherSvg(code) {
+      const base = `class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"`;
+      if (code === 0) {
+        return `<svg ${base}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      }
+      if (code <= 3) {
+        return `<svg ${base}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+      }
+      if (code <= 67 || (code >= 80 && code <= 82)) {
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6M8 14v6M12 16v6"/></svg>`;
+      }
+      if (code <= 77) {
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"/></svg>`;
+      }
+      return `<svg ${base}><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>`;
+    }
+
+    async function fetchWeather(manual = false) {
+      const s = state.settings;
+      let lat, lon, cityName;
+      if (s.cityKey === 'gps' && s.customLat != null && s.customLon != null) {
+        lat = s.customLat; lon = s.customLon; cityName = s.customCityName || '現在地';
+      } else {
+        const c = CITIES[s.cityKey] || CITIES.tokyo;
+        lat = c.lat; lon = c.lon; cityName = c.name;
+      }
+
+      document.getElementById('weather-city').textContent = cityName;
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather error');
+        const data = await res.json();
+
+        document.getElementById('weather-icon').innerHTML = getWeatherSvg(data.current.weather_code);
+        document.getElementById('weather-temp').textContent = `${Math.round(data.current.temperature_2m)}°`;
+        document.getElementById('weather-sub').textContent = `H ${Math.round(data.daily.temperature_2m_max[0])}° / L ${Math.round(data.daily.temperature_2m_min[0])}°`;
+        document.getElementById('weather-rain').textContent = `${data.daily.precipitation_probability_max[0] ?? '--'}%`;
+
+        if (manual) showToast('最新の天気を取得しました');
+      } catch (e) {
+        document.getElementById('weather-icon').innerHTML = getWeatherSvg(2);
+        document.getElementById('weather-temp').textContent = '--°';
+        document.getElementById('weather-sub').textContent = 'オフライン';
+        document.getElementById('weather-rain').textContent = '--%';
+      }
+    }
+
+    function getMonthSummary(year, month) {
+      const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+      let income = 0, expense = 0;
+      const byCategory = {};
+      state.transactions.forEach(t => {
+        if (t.date && t.date.startsWith(prefix)) {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'income') income += amt;
+          else {
+            expense += amt;
+            byCategory[t.category] = (byCategory[t.category] || 0) + amt;
+          }
+        }
+      });
+      return { income, expense, balance: income - expense, byCategory };
+    }
+
+    function updateHomeWidgets() {
+      document.getElementById('header-title').textContent = state.settings.appTitle || 'My Room';
+
+      // タスク未完了バッジ
+      const undone = state.tasks.filter(t => !t.done).length;
+      const badge = document.getElementById('task-badge');
+      if (undone > 0) {
+        badge.textContent = undone > 99 ? '99+' : undone;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // お金ウィジェット
+      const now = new Date();
+      const { income, expense, balance } = getMonthSummary(now.getFullYear(), now.getMonth());
+      const balEl = document.getElementById('widget-balance');
+      balEl.textContent = formatYen(balance);
+      balEl.className = `text-xl font-bold tracking-[-0.035em] tabular-nums mt-0.5 ${balance < 0 ? 'text-vermilion' : 'text-ink-950'}`;
+      document.getElementById('widget-expense').textContent = formatYen(expense);
+
+      const ratio = income > 0 ? Math.min(100, Math.round((expense / income) * 100)) : (expense > 0 ? 100 : 0);
+      const bar = document.getElementById('widget-balance-bar');
+      bar.style.width = `${ratio}%`;
+      bar.className = `h-full rounded-full transition-all duration-500 ${ratio >= 90 ? 'bg-vermilion' : 'bg-ink-950'}`;
+
+      applyVisualSettings();
+    }
+
+    function applyVisualSettings() {
+      const s = state.settings;
+      const defChar = document.getElementById('default-char-svg');
+      const cusChar = document.getElementById('custom-char-img');
+      const wrapper = document.getElementById('char-wrapper');
+
+      if (s.charImage) {
+        defChar.classList.add('hidden');
+        cusChar.src = s.charImage;
+        cusChar.classList.remove('hidden');
+      } else {
+        cusChar.classList.add('hidden');
+        defChar.classList.remove('hidden');
+      }
+
+      const scale = (s.charScale || 100) / 100;
+      const offsetY = s.charOffsetY || 0;
+      wrapper.style.transform = `translateY(${offsetY}px) scale(${scale})`;
+
+      const defBg = document.getElementById('default-room-svg');
+      const cusBg = document.getElementById('custom-bg-img');
+      if (s.bgImage) {
+        defBg.classList.add('hidden');
+        cusBg.src = s.bgImage;
+        cusBg.classList.remove('hidden');
+      } else {
+        cusBg.classList.add('hidden');
+        defBg.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. ボトムシート制御
+    // =========================================================================
+    const SHEET_META = {
+      calendar:  { eyebrow: 'SCHEDULE', title: 'カレンダー' },
+      tasks:     { eyebrow: 'FOCUS LIST', title: 'タスク管理' },
+      timer:     { eyebrow: 'DEEP WORK', title: 'タイマー' },
+      notes:     { eyebrow: 'SCRATCHPAD', title: 'メモ' },
+      countdown: { eyebrow: 'MILESTONES', title: 'カウントダウン' },
+      money:     { eyebrow: 'CASH FLOW', title: '収支と残高' },
+      study:     { eyebrow: 'LEARNING HUB', title: '勉強モジュール' },
+      settings:  { eyebrow: 'PREFERENCES', title: '環境設定' }
+    };
+
+    function openSheet(type) {
+      currentSheet = type;
+      const meta = SHEET_META[type];
+      document.getElementById('sheet-eyebrow').textContent = meta.eyebrow;
+      document.getElementById('sheet-title').textContent = meta.title;
+      renderSheetContent();
+      document.getElementById('sheet-backdrop').classList.add('open');
+    }
+
+    function closeSheet() {
+      document.getElementById('sheet-backdrop').classList.remove('open');
+      currentSheet = null;
+      editingNoteId = null;
+    }
+
+    function closeSheetOnBackdrop(e) {
+      if (e.target.id === 'sheet-backdrop') closeSheet();
+    }
+
+    function renderSheetContent() {
+      const container = document.getElementById('sheet-content');
+      switch (currentSheet) {
+        case 'calendar':  container.innerHTML = buildCalendarHtml(); break;
+        case 'tasks':     container.innerHTML = buildTasksHtml(); break;
+        case 'timer':     container.innerHTML = buildTimerHtml(); break;
+        case 'notes':     container.innerHTML = buildNotesHtml(); break;
+        case 'countdown': container.innerHTML = buildCountdownHtml(); break;
+        case 'money':     container.innerHTML = buildMoneyHtml(); break;
+        case 'study':     container.innerHTML = buildStudyHtml(); break;
+        case 'settings':  container.innerHTML = buildSettingsHtml(); break;
+      }
+    }
+
+    // =========================================================================
+    // 5. 各機能モジュール
+    // =========================================================================
+
+    // --- カレンダー ---
+    function buildCalendarHtml() {
+      const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayStr = getTodayStr();
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasEvents = (state.events[dateStr] || []).length > 0;
+        const isSelected = dateStr === calSelectedDate;
+        const isToday = dateStr === todayStr;
+
+        cells += `
+          <button onclick="selectCalDate('${dateStr}')" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-semibold tabular-nums transition ${
+            isSelected
+              ? 'bg-ink-950 text-white shadow-sm'
+              : isToday
+                ? 'bg-black/[0.06] text-ink-950'
+                : 'text-ink-600 hover:bg-black/[0.03]'
+          }">
+            <span>${d}</span>
+            <span class="w-1 h-1 rounded-full mt-0.5 ${hasEvents ? (isSelected ? 'bg-white' : 'bg-ink-950') : 'opacity-0'}"></span>
+          </button>
+        `;
+      }
+
+      const dayEvents = state.events[calSelectedDate] || [];
+      const eventList = dayEvents.length === 0
+        ? `<p class="text-xs text-ink-400 text-center py-6">この日に登録された予定はありません</p>`
+        : dayEvents.map(ev => `
+          <div class="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-[11px] font-semibold tabular-nums text-ink-500 bg-black/[0.04] px-2 py-0.5 rounded-md shrink-0">${ev.time ? escapeHtml(ev.time) : '終日'}</span>
+              <span class="text-sm font-medium text-ink-950 truncate">${escapeHtml(ev.title)}</span>
+            </div>
+            <button onclick="deleteEvent('${calSelectedDate}', '${ev.id}')" class="text-ink-400 hover:text-vermilion transition p-1 shrink-0">${TRASH_SVG}</button>
+          </div>
+        `).join('');
+
+      return `
+        <div class="stagger-item stagger-1 surface-card rounded-[24px] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <button onclick="changeCalMonth(-1)" class="w-8 h-8 rounded-full bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-ink-800 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span class="text-sm font-bold tracking-[-0.02em] text-ink-950 tabular-nums">${calViewYear}年 ${calViewMonth + 1}月</span>
+            <button onclick="changeCalMonth(1)" class="w-8 h-8 rounded-full bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-ink-800 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-ink-400">
+            <div class="text-vermilion/80">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1">${cells}</div>
+        </div>
+
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold tracking-[-0.01em] text-ink-950 tabular-nums">${calSelectedDate} の予定を追加</span>
+            <span class="text-[10px] font-medium text-ink-400">端末内に即保存</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="ev-time" type="time" class="w-24 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-2.5 py-2.5 text-xs font-semibold text-ink-800 outline-none" />
+            <input id="ev-title" type="text" placeholder="予定のタイトル" onkeydown="if(event.key==='Enter') addEvent()" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-sm text-ink-950 outline-none focus:border-ink-950/30" />
+          </div>
+          <button onclick="addEvent()" class="cta-primary w-full py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+            <span>この日のスケジュールへ追加</span>
+            ${ARROW_SVG}
+          </button>
+        </div>
+
+        <div class="stagger-item stagger-3 space-y-2">
+          <div class="text-[11px] font-semibold text-ink-400 px-1">登録済みの予定</div>
+          ${eventList}
+        </div>
+      `;
+    }
+
+    function changeCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderSheetContent();
+    }
+    function selectCalDate(dateStr) { calSelectedDate = dateStr; renderSheetContent(); }
+    function addEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const time = document.getElementById('ev-time').value || '';
+      if (!title) return;
+      if (!state.events[calSelectedDate]) state.events[calSelectedDate] = [];
+      state.events[calSelectedDate].push({ id: genId(), title, time });
+      state.events[calSelectedDate].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+      saveState();
+      renderSheetContent();
+      showToast('予定をスケジュールに反映しました');
+    }
+    function deleteEvent(dateStr, id) {
+      state.events[dateStr] = (state.events[dateStr] || []).filter(e => e.id !== id);
+      if (state.events[dateStr].length === 0) delete state.events[dateStr];
+      saveState();
+      renderSheetContent();
+    }
+
+    // --- タスク ---
+    function buildTasksHtml() {
+      const activeCount = state.tasks.filter(t => !t.done).length;
+      const doneCount = state.tasks.length - activeCount;
+
+      const filtered = state.tasks.filter(t => {
+        if (taskFilter === 'active') return !t.done;
+        if (taskFilter === 'done') return t.done;
+        return true;
+      });
+
+      const listHtml = filtered.length === 0
+        ? `<p class="text-xs text-ink-400 text-center py-8">表示するタスクはありません</p>`
+        : filtered.map(t => `
+          <div class="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <button onclick="toggleTask('${t.id}')" class="flex items-center gap-3 flex-1 text-left min-w-0">
+              <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                t.done ? 'bg-ink-950 border-ink-950 text-white' : 'border-black/20 bg-white'
+              }">
+                ${t.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium truncate ${t.done ? 'line-through text-ink-400' : 'text-ink-950'}">${escapeHtml(t.text)}</div>
+                ${t.priority === 'high' && !t.done ? '<span class="inline-block text-[9px] font-semibold tracking-[0.04em] text-vermilion mt-0.5">HIGH PRIORITY</span>' : ''}
+              </div>
+            </button>
+            <button onclick="deleteTask('${t.id}')" class="text-ink-400 hover:text-vermilion transition p-1 shrink-0">${TRASH_SVG}</button>
+          </div>
+        `).join('');
+
+      return `
+        <!-- Bentoサマリー -->
+        <div class="stagger-item stagger-1 grid grid-cols-2 gap-2.5">
+          <div class="surface-card rounded-[20px] p-3.5">
+            <div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">Remaining</div>
+            <div class="text-2xl font-bold tracking-[-0.03em] text-ink-950 tabular-nums mt-1">${activeCount}<span class="text-xs font-medium text-ink-400 ml-1">件</span></div>
+          </div>
+          <div class="surface-card rounded-[20px] p-3.5">
+            <div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">Completed</div>
+            <div class="text-2xl font-bold tracking-[-0.03em] text-ink-500 tabular-nums mt-1">${doneCount}<span class="text-xs font-medium text-ink-400 ml-1">件</span></div>
+          </div>
+        </div>
+
+        <!-- 入力カード -->
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3">
+          <input id="task-input" type="text" placeholder="今日やるべきことを入力..." onkeydown="if(event.key==='Enter') addTask()" class="w-full bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-3 text-sm text-ink-950 outline-none focus:border-ink-950/30" />
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="setTaskPriority('normal')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${taskNewPriority === 'normal' ? 'bg-ink-950 text-white' : 'bg-black/[0.04] text-ink-500'}">通常</button>
+              <button onclick="setTaskPriority('high')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${taskNewPriority === 'high' ? 'bg-vermilion text-white' : 'bg-black/[0.04] text-ink-500'}">優先度・高</button>
+            </div>
+            <span class="text-[10px] text-ink-400">ホームのバッジに即時反映</span>
+          </div>
+          <button onclick="addTask()" class="cta-primary w-full py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+            <span>このタスクを今日の予定へ追加</span>
+            ${ARROW_SVG}
+          </button>
+        </div>
+
+        <!-- フィルター＆リスト -->
+        <div class="stagger-item stagger-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="inline-flex bg-black/[0.05] p-1 rounded-xl">
+              <button onclick="setTaskFilter('all')" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${taskFilter === 'all' ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500'}">すべて</button>
+              <button onclick="setTaskFilter('active')" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${taskFilter === 'active' ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500'}">未完了</button>
+              <button onclick="setTaskFilter('done')" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${taskFilter === 'done' ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500'}">完了済</button>
+            </div>
+            ${doneCount > 0 ? `<button onclick="clearDoneTasks()" class="text-[11px] font-semibold text-ink-400 hover:text-vermilion transition">完了済みを整理</button>` : ''}
+          </div>
+          <div class="space-y-2">${listHtml}</div>
+        </div>
+      `;
+    }
+
+    function setTaskFilter(f) { taskFilter = f; renderSheetContent(); }
+    function setTaskPriority(p) { taskNewPriority = p; renderSheetContent(); }
+    function addTask() {
+      const input = document.getElementById('task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.tasks.unshift({ id: genId(), text, done: false, priority: taskNewPriority });
+      taskNewPriority = 'normal';
+      saveState();
+      renderSheetContent();
+    }
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      saveState();
+      renderSheetContent();
+    }
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveState();
+      renderSheetContent();
+    }
+    function clearDoneTasks() {
+      state.tasks = state.tasks.filter(x => !x.done);
+      saveState();
+      renderSheetContent();
+      showToast('完了済みタスクを整理しました');
+    }
+
+    // --- タイマー ---
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function buildTimerHtml() {
+      const radius = 84;
+      const circumference = 2 * Math.PI * radius;
+      const ratio = timerTotalSec > 0 ? (timerRemainSec / timerTotalSec) : 0;
+      const dashOffset = circumference * (1 - ratio);
+      const mins = Math.round(timerTotalSec / 60);
+
+      return `
+        <!-- プログレスリングカード -->
+        <div class="stagger-item stagger-1 surface-card rounded-[28px] p-6 flex flex-col items-center">
+          <div class="relative w-48 h-48 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="${radius}" fill="none" stroke="rgba(17,17,19,0.06)" stroke-width="6" />
+              <circle id="timer-ring" cx="100" cy="100" r="${radius}" fill="none" stroke="#111113" stroke-width="6" stroke-linecap="round"
+                stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.5s ease;" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-[2.6rem] font-bold tracking-[-0.04em] text-ink-950 tabular-nums leading-none">${formatTimer(timerRemainSec)}</span>
+              <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400 mt-2">${timerRunning ? 'IN SESSION' : 'READY'}</span>
+            </div>
+          </div>
+
+          <div class="w-full mt-5 space-y-2">
+            <button onclick="toggleTimer()" class="cta-primary w-full py-3.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+              <span>${timerRunning ? 'セッションを一時停止する' : `${mins}分の集中セッションを開始`}</span>
+              ${ARROW_SVG}
+            </button>
+            <div class="flex items-center justify-between px-1 pt-0.5">
+              <span class="text-[10px] text-ink-400">終了時に控えめなチャイムでお知らせ</span>
+              <button onclick="resetTimer()" class="text-[11px] font-semibold text-ink-500 hover:text-ink-950 transition">リセット</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- プリセット＆カスタムBento -->
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">Session Presets</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setTimerPreset(25)" class="py-2.5 rounded-xl border text-xs font-semibold transition ${mins === 25 ? 'bg-ink-950 text-white border-ink-950' : 'bg-[#F6F6F4] text-ink-800 border-black/[0.06]'}">集中 25分</button>
+            <button onclick="setTimerPreset(5)" class="py-2.5 rounded-xl border text-xs font-semibold transition ${mins === 5 ? 'bg-ink-950 text-white border-ink-950' : 'bg-[#F6F6F4] text-ink-800 border-black/[0.06]'}">休憩 5分</button>
+            <button onclick="setTimerPreset(15)" class="py-2.5 rounded-xl border text-xs font-semibold transition ${mins === 15 ? 'bg-ink-950 text-white border-ink-950' : 'bg-[#F6F6F4] text-ink-800 border-black/[0.06]'}">短時間 15分</button>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <input id="custom-min" type="number" min="1" max="180" placeholder="カスタム時間（分）" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-ink-950 outline-none" />
+            <button onclick="setCustomTimer()" class="px-4 rounded-xl bg-black/[0.06] hover:bg-black/[0.1] text-ink-950 text-xs font-semibold transition">時間を適用</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setTimerPreset(min) {
+      stopTimerInterval();
+      timerTotalSec = min * 60;
+      timerRemainSec = min * 60;
+      updateMiniTimer();
+      renderSheetContent();
+    }
+    function setCustomTimer() {
+      const val = parseInt(document.getElementById('custom-min').value, 10);
+      if (!val || val <= 0) return;
+      setTimerPreset(Math.min(val, 180));
+    }
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimerInterval();
+      } else {
+        if (timerRemainSec <= 0) timerRemainSec = timerTotalSec;
+        timerRunning = true;
+        timerInterval = setInterval(() => {
+          timerRemainSec--;
+          updateMiniTimer();
+          if (currentSheet === 'timer') {
+            const disp = document.getElementById('timer-display');
+            const ring = document.getElementById('timer-ring');
+            if (disp) disp.textContent = formatTimer(Math.max(0, timerRemainSec));
+            if (ring) {
+              const c = 2 * Math.PI * 84;
+              ring.style.strokeDashoffset = c * (1 - Math.max(0, timerRemainSec) / timerTotalSec);
+            }
+          }
+          if (timerRemainSec <= 0) {
+            stopTimerInterval();
+            playGentleChime();
+            showToast('タイマーのセッションが完了しました');
+            if (currentSheet === 'timer') renderSheetContent();
+          }
+        }, 1000);
+      }
+      updateMiniTimer();
+      if (currentSheet === 'timer') renderSheetContent();
+    }
+    function resetTimer() {
+      stopTimerInterval();
+      timerRemainSec = timerTotalSec;
+      updateMiniTimer();
+      renderSheetContent();
+    }
+    function stopTimerInterval() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+    }
+    function updateMiniTimer() {
+      const pill = document.getElementById('mini-timer-pill');
+      const txt = document.getElementById('mini-timer-text');
+      if (timerRunning) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        txt.textContent = formatTimer(timerRemainSec);
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+    function playGentleChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.2);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.2 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.2 + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.2);
+          osc.stop(ctx.currentTime + i * 0.2 + 0.65);
+        });
+      } catch (e) {}
+    }
+
+    // --- メモ（Bento2列グリッド＋ピン留め） ---
+    function buildNotesHtml() {
+      if (editingNoteId) {
+        const note = editingNoteId === 'NEW'
+          ? { title: '', body: '' }
+          : (state.notes.find(n => n.id === editingNoteId) || { title: '', body: '' });
+        return `
+          <div class="stagger-item stagger-1 surface-card rounded-[24px] p-4 space-y-3">
+            <input id="note-title" type="text" value="${escapeHtml(note.title)}" placeholder="見出しを入力" class="w-full bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-3 text-sm font-bold text-ink-950 outline-none" />
+            <textarea id="note-body" rows="7" placeholder="思考やアイデアを書き留める..." class="w-full bg-[#F6F6F4] border border-black/[0.07] rounded-xl p-3.5 text-sm leading-relaxed text-ink-800 outline-none resize-none">${escapeHtml(note.body)}</textarea>
+            <button onclick="saveNote()" class="cta-primary w-full py-3.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+              <span>このメモを端末内に保存する</span>
+              ${ARROW_SVG}
+            </button>
+            <div class="flex items-center justify-between px-1">
+              <span class="text-[10px] text-ink-400">オフラインでも即座に保存されます</span>
+              <button onclick="cancelNoteEdit()" class="text-xs font-semibold text-ink-500 hover:text-ink-950">一覧へ戻る</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const sorted = state.notes.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+      const gridHtml = sorted.length === 0
+        ? `<div class="col-span-2 text-xs text-ink-400 text-center py-10">メモはまだありません</div>`
+        : sorted.map((n, idx) => `
+          <div class="surface-card rounded-[20px] p-3.5 flex flex-col justify-between gap-3 ${n.pinned && idx === 0 ? 'col-span-2' : 'col-span-1'}">
+            <button onclick="startNoteEdit('${n.id}')" class="text-left space-y-1.5 min-w-0">
+              <div class="text-sm font-bold tracking-[-0.02em] text-ink-950 line-clamp-1">${escapeHtml(n.title || '無題のメモ')}</div>
+              <div class="text-xs text-ink-500 leading-relaxed line-clamp-3 whitespace-pre-wrap">${escapeHtml(n.body)}</div>
+            </button>
+            <div class="flex items-center justify-between pt-2 border-t border-black/[0.05]">
+              <span class="text-[10px] text-ink-400 tabular-nums">${formatShortDate(n.updatedAt)}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="togglePinNote('${n.id}')" aria-label="ピン留め" class="p-1 rounded-md transition ${n.pinned ? 'text-ink-950 bg-black/[0.06]' : 'text-ink-400 hover:text-ink-800'}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                </button>
+                <button onclick="deleteNote('${n.id}')" aria-label="削除" class="p-1 text-ink-400 hover:text-vermilion transition">${TRASH_SVG}</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+      return `
+        <div class="stagger-item stagger-1 space-y-1.5">
+          <button onclick="startNoteEdit('NEW')" class="cta-primary w-full py-3.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+            <span>新しいメモを書き始める</span>
+            ${ARROW_SVG}
+          </button>
+          <p class="text-[10px] text-ink-400 text-center">ピン留めしたメモは上部にワイド表示されます</p>
+        </div>
+        <div class="stagger-item stagger-2 grid grid-cols-2 gap-2.5">${gridHtml}</div>
+      `;
+    }
+
+    function startNoteEdit(id) { editingNoteId = id; renderSheetContent(); }
+    function cancelNoteEdit() { editingNoteId = null; renderSheetContent(); }
+    function saveNote() {
+      const title = document.getElementById('note-title').value.trim();
+      const body = document.getElementById('note-body').value.trim();
+      if (!title && !body) { cancelNoteEdit(); return; }
+      if (editingNoteId === 'NEW') {
+        state.notes.unshift({ id: genId(), title: title || '無題のメモ', body, pinned: false, updatedAt: Date.now() });
+      } else {
+        const n = state.notes.find(x => x.id === editingNoteId);
+        if (n) { n.title = title || '無題のメモ'; n.body = body; n.updatedAt = Date.now(); }
+      }
+      editingNoteId = null;
+      saveState();
+      renderSheetContent();
+      showToast('メモを保存しました');
+    }
+    function togglePinNote(id) {
+      const n = state.notes.find(x => x.id === id);
+      if (n) n.pinned = !n.pinned;
+      saveState();
+      renderSheetContent();
+    }
+    function deleteNote(id) {
+      state.notes = state.notes.filter(x => x.id !== id);
+      saveState();
+      renderSheetContent();
+    }
+
+    // --- カウントダウン ---
+    function buildCountdownHtml() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const enriched = state.countdowns
+        .map(c => {
+          const diff = Math.ceil((new Date(c.date + 'T00:00:00') - today) / (1000 * 60 * 60 * 24));
+          return { ...c, diff };
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const nextUpcoming = enriched.find(c => c.diff >= 0) || enriched[0];
+
+      const heroHtml = nextUpcoming ? `
+        <div class="stagger-item stagger-1 bg-ink-950 text-white rounded-[26px] p-5 shadow-xl relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">NEXT MILESTONE</span>
+            <span class="text-[11px] font-medium text-white/60 tabular-nums">${nextUpcoming.date}</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between gap-2">
+            <div class="text-lg font-bold tracking-[-0.02em] truncate">${escapeHtml(nextUpcoming.title)}</div>
+            <div class="shrink-0 tabular-nums">
+              <span class="text-4xl font-bold tracking-[-0.04em]">${Math.abs(nextUpcoming.diff)}</span>
+              <span class="text-xs font-medium text-white/60 ml-1">${nextUpcoming.diff > 0 ? '日後' : nextUpcoming.diff === 0 ? '今日' : '日経過'}</span>
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      const listHtml = enriched.length === 0
+        ? `<p class="text-xs text-ink-400 text-center py-6">目標イベントが登録されていません</p>`
+        : enriched.map(c => `
+          <div class="surface-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold tracking-[-0.01em] text-ink-950 truncate">${escapeHtml(c.title)}</div>
+              <div class="text-[11px] text-ink-400 tabular-nums mt-0.5">${c.date}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right tabular-nums">
+                <span class="text-lg font-bold tracking-[-0.03em] ${c.diff === 0 ? 'text-vermilion' : 'text-ink-950'}">${Math.abs(c.diff)}</span>
+                <span class="text-[10px] font-semibold text-ink-400 ml-0.5">${c.diff > 0 ? '日後' : c.diff === 0 ? '今日' : '日経過'}</span>
+              </div>
+              <button onclick="deleteCountdown('${c.id}')" class="text-ink-400 hover:text-vermilion transition p-1">${TRASH_SVG}</button>
+            </div>
+          </div>
+        `).join('');
+
+      return `
+        ${heroHtml}
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3">
+          <input id="cd-title" type="text" placeholder="イベント・目標名（例：語学試験）" class="w-full bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-sm text-ink-950 outline-none" />
+          <input id="cd-date" type="date" value="${getFutureDateStr(14)}" class="w-full bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-ink-800 outline-none tabular-nums" />
+          <button onclick="addCountdown()" class="cta-primary w-full py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+            <span>この目標日のカウントダウンを作成</span>
+            ${ARROW_SVG}
+          </button>
+          <p class="text-[10px] text-ink-400 text-center">一番近い予定が自動的にトップへ強調表示されます</p>
+        </div>
+        <div class="stagger-item stagger-3 space-y-2">${listHtml}</div>
+      `;
+    }
+
+    function addCountdown() {
+      const title = document.getElementById('cd-title').value.trim();
+      const date = document.getElementById('cd-date').value;
+      if (!title || !date) return;
+      state.countdowns.push({ id: genId(), title, date });
+      saveState();
+      renderSheetContent();
+      showToast('カウントダウンを作成しました');
+    }
+    function deleteCountdown(id) {
+      state.countdowns = state.countdowns.filter(x => x.id !== id);
+      saveState();
+      renderSheetContent();
+    }
+
+    // --- お金（収支統合・Bentoサマリー＆1タップクイック登録） ---
+    function buildMoneyHtml() {
+      const { income, expense, balance, byCategory } = getMonthSummary(moneyViewYear, moneyViewMonth);
+      const prefix = `${moneyViewYear}-${String(moneyViewMonth + 1).padStart(2, '0')}`;
+      const monthItems = state.transactions.filter(t => t.date && t.date.startsWith(prefix));
+
+      // カテゴリ別ミニバー（上位4件）
+      const topCats = Object.entries(byCategory).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const catBarsHtml = topCats.length > 0 ? `
+        <div class="stagger-item stagger-2 surface-card rounded-[22px] p-4 space-y-2.5">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">Expense Breakdown</div>
+          <div class="space-y-2">
+            ${topCats.map(([cat, amt]) => {
+              const pct = expense > 0 ? Math.round((amt / expense) * 100) : 0;
+              return `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="font-semibold text-ink-800">${escapeHtml(cat)}</span>
+                    <span class="font-semibold text-ink-500 tabular-nums">${formatYen(amt)} (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-black/[0.05] rounded-full overflow-hidden">
+                    <div class="h-full bg-ink-950 rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const catBtns = MONEY_CATEGORIES[moneyInputType].map(cat => `
+        <button onclick="quickAddMoney('${cat}')" class="py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 ${
+          moneyInputType === 'expense'
+            ? 'bg-white border-black/[0.08] text-ink-950 hover:border-ink-950/30 hover:bg-black/[0.02]'
+            : 'bg-sage/[0.06] border-sage/20 text-sage hover:bg-sage/10'
+        }">${cat}</button>
+      `).join('');
+
+      const historyHtml = monthItems.length === 0
+        ? `<p class="text-xs text-ink-400 text-center py-6">この月の収支記録はまだありません</p>`
+        : monthItems.map(t => `
+          <div class="surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${t.type === 'income' ? 'bg-sage/10 text-sage' : 'bg-black/[0.05] text-ink-800'}">${escapeHtml(t.category)}</span>
+                <span class="text-[11px] text-ink-400 tabular-nums">${t.date.slice(5)}</span>
+              </div>
+              ${t.memo ? `<div class="text-xs text-ink-500 mt-1 truncate">${escapeHtml(t.memo)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm font-bold tabular-nums ${t.type === 'income' ? 'text-sage' : 'text-ink-950'}">
+                ${t.type === 'income' ? '+' : '-'}${formatYen(t.amount)}
+              </span>
+              <button onclick="deleteMoney('${t.id}')" class="text-ink-400 hover:text-vermilion transition p-1">${TRASH_SVG}</button>
+            </div>
+          </div>
+        `).join('');
+
+      return `
+        <!-- Bentoサマリー -->
+        <div class="stagger-item stagger-1 space-y-2.5">
+          <div class="bg-ink-950 text-white rounded-[26px] p-5 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+              <button onclick="changeMoneyMonth(-1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span class="text-xs font-semibold tracking-[0.04em] text-white/80 tabular-nums">${moneyViewYear}年 ${moneyViewMonth + 1}月</span>
+              <button onclick="changeMoneyMonth(1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div>
+              <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Available Balance</div>
+              <div class="text-[2.1rem] font-bold tracking-[-0.04em] tabular-nums mt-0.5 ${balance < 0 ? 'text-vermilion' : 'text-white'}">${formatYen(balance)}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+              <div>
+                <div class="text-[10px] text-white/50 font-medium">総収入</div>
+                <div class="text-sm font-bold text-emerald-300 tabular-nums mt-0.5">${formatYen(income)}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-white/50 font-medium">総支出</div>
+                <div class="text-sm font-bold text-white/90 tabular-nums mt-0.5">${formatYen(expense)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- クイック登録ステップ -->
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-1 bg-black/[0.05] p-1 rounded-xl">
+            <button onclick="setMoneyType('expense')" class="py-2 rounded-lg text-xs font-semibold transition ${moneyInputType === 'expense' ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500'}">支出を記録</button>
+            <button onclick="setMoneyType('income')" class="py-2 rounded-lg text-xs font-semibold transition ${moneyInputType === 'income' ? 'bg-white text-sage shadow-sm' : 'text-ink-500'}">収入を記録</button>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="money-amount" type="number" inputmode="numeric" placeholder="金額（円）" class="w-36 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-base font-bold text-ink-950 tabular-nums outline-none focus:border-ink-950/30" />
+            <input id="money-memo" type="text" placeholder="メモ（任意）" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-xs text-ink-800 outline-none" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-ink-600">カテゴリをタップして残高を更新</span>
+              <span class="text-[10px] text-ink-400">1タップで即再計算</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">${catBtns}</div>
+          </div>
+        </div>
+
+        ${catBarsHtml}
+
+        <!-- 履歴 -->
+        <div class="stagger-item stagger-3 space-y-2">
+          <div class="text-[11px] font-semibold text-ink-400 px-1">今月の履歴（${monthItems.length}件）</div>
+          ${historyHtml}
+        </div>
+      `;
+    }
+
+    function changeMoneyMonth(delta) {
+      moneyViewMonth += delta;
+      if (moneyViewMonth < 0) { moneyViewMonth = 11; moneyViewYear--; }
+      if (moneyViewMonth > 11) { moneyViewMonth = 0; moneyViewYear++; }
+      renderSheetContent();
+    }
+    function setMoneyType(t) { moneyInputType = t; renderSheetContent(); }
+    function quickAddMoney(category) {
+      const amountEl = document.getElementById('money-amount');
+      const memoEl = document.getElementById('money-memo');
+      const amount = parseInt(amountEl.value, 10);
+      if (!amount || amount <= 0) {
+        showToast('先に金額を入力してください');
+        amountEl.focus();
+        return;
+      }
+      const today = new Date();
+      const isCur = (moneyViewYear === today.getFullYear() && moneyViewMonth === today.getMonth());
+      const dateStr = isCur ? getTodayStr() : `${moneyViewYear}-${String(moneyViewMonth + 1).padStart(2, '0')}-01`;
+
+      state.transactions.unshift({
+        id: genId(),
+        type: moneyInputType,
+        amount,
+        category,
+        memo: memoEl.value.trim(),
+        date: dateStr
+      });
+      saveState();
+      renderSheetContent();
+      showToast(`${category} ${formatYen(amount)} を記録し残高を更新しました`);
+    }
+    function deleteMoney(id) {
+      state.transactions = state.transactions.filter(x => x.id !== id);
+      saveState();
+      renderSheetContent();
+    }
+
+    // --- 勉強（将来の語学ツール連携ハブ） ---
+    function getStudyStats() {
+      let todayMin = 0, todayWords = 0, streak = 0, connected = false;
+      try {
+        const raw = localStorage.getItem(STUDY_LOGS_KEY);
+        if (!raw) return { todayMin, todayWords, streak, connected };
+        const parsed = JSON.parse(raw);
+        connected = true;
+        const today = getTodayStr();
+        const dateSet = new Set();
+
+        if (Array.isArray(parsed)) {
+          parsed.forEach(l => {
+            if (l.date) dateSet.add(l.date);
+            if (l.date === today) {
+              todayMin += Number(l.minutes) || 0;
+              todayWords += Number(l.words) || 0;
+            }
+          });
+        } else if (parsed && typeof parsed === 'object') {
+          Object.keys(parsed).forEach(d => dateSet.add(d));
+          if (parsed[today]) {
+            todayMin = Number(parsed[today].minutes) || 0;
+            todayWords = Number(parsed[today].words) || 0;
+          }
+        }
+
+        // 連続日数計算
+        const cursor = new Date();
+        while (true) {
+          const ds = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+          if (dateSet.has(ds)) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+      } catch (e) {}
+      return { todayMin, todayWords, streak, connected };
+    }
+
+    function buildStudyHtml() {
+      const { todayMin, todayWords, streak, connected } = getStudyStats();
+      const url = state.settings.studyUrl || './study/index.html';
+
+      return `
+        <!-- Bento学習サマリー -->
+        <div class="stagger-item stagger-1 grid grid-cols-12 gap-2.5">
+          <div class="col-span-7 surface-card rounded-[22px] p-4">
+            <div class="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">Today's Study</div>
+            <div class="text-3xl font-bold tracking-[-0.04em] text-ink-950 tabular-nums mt-1.5">${todayMin}<span class="text-xs font-medium text-ink-400 ml-1">分</span></div>
+          </div>
+          <div class="col-span-5 surface-card rounded-[22px] p-4 flex flex-col justify-between">
+            <div class="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">Streak</div>
+            <div class="text-2xl font-bold tracking-[-0.03em] text-ink-950 tabular-nums mt-1">${streak}<span class="text-xs font-medium text-ink-400 ml-1">日</span></div>
+          </div>
+          <div class="col-span-12 surface-card rounded-[20px] px-4 py-3 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">Completed Items</div>
+              <div class="text-base font-bold text-ink-950 tabular-nums mt-0.5">${todayWords} 問・単語</div>
+            </div>
+            <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full ${connected ? 'bg-sage/10 text-sage' : 'bg-black/[0.05] text-ink-500'}">
+              ${connected ? 'ログ連携中' : '連携待機中'}
+            </span>
+          </div>
+        </div>
+
+        <!-- ランチャーCTA -->
+        <div class="stagger-item stagger-2 surface-card rounded-[24px] p-4 space-y-3">
+          <a href="${escapeHtml(url)}" class="cta-primary w-full py-3.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+            <span>学習モジュールを起動する</span>
+            ${ARROW_SVG}
+          </a>
+          <p class="text-[10px] text-ink-400 text-center">共通キー <code class="font-semibold text-ink-600">myroom_study_logs</code> を通じて学習履歴を自動同期します</p>
+        </div>
+
+        <!-- 連携パス設定＆テスト -->
+        <div class="stagger-item stagger-3 surface-card rounded-[24px] p-4 space-y-3">
+          <div class="text-[11px] font-bold text-ink-800">連携先パス・URL</div>
+          <div class="flex gap-2">
+            <input id="study-url-input" type="text" value="${escapeHtml(url)}" placeholder="./study/index.html" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3 py-2 text-xs font-medium text-ink-950 outline-none" />
+            <button onclick="saveStudyUrl()" class="px-4 py-2 rounded-xl bg-ink-950 text-white text-xs font-semibold active:scale-95 transition">パスを更新</button>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-black/[0.05]">
+            <span class="text-[10px] text-ink-400">連携の動作確認用</span>
+            <div class="flex gap-2">
+              <button onclick="addTestStudyLog()" class="text-[11px] font-semibold text-ink-700 hover:text-ink-950">テスト記録(+15分)</button>
+              <button onclick="clearStudyLogs()" class="text-[11px] font-semibold text-ink-400 hover:text-vermilion">クリア</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveStudyUrl() {
+      const val = document.getElementById('study-url-input').value.trim();
+      state.settings.studyUrl = val || './study/index.html';
+      saveState();
+      renderSheetContent();
+      showToast('学習モジュールのパスを更新しました');
+    }
+    function addTestStudyLog() {
+      let logs = [];
+      try {
+        const raw = localStorage.getItem(STUDY_LOGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) logs = parsed;
+        }
+      } catch (e) {}
+      logs.push({ date: getTodayStr(), minutes: 15, words: 20 });
+      localStorage.setItem(STUDY_LOGS_KEY, JSON.stringify(logs));
+      renderSheetContent();
+      showToast('テスト学習ログ（15分・20問）を反映しました');
+    }
+    function clearStudyLogs() {
+      localStorage.removeItem(STUDY_LOGS_KEY);
+      renderSheetContent();
+      showToast('学習ログをクリアしました');
+    }
+
+    // --- 設定 ---
+    function buildSettingsHtml() {
+      const s = state.settings;
+      const cityOptions = Object.entries(CITIES).map(([k, v]) =>
+        `<option value="${k}" ${s.cityKey === k ? 'selected' : ''}>${v.name}</option>`
+      ).join('');
+
+      return `
+        <!-- ルーム名 -->
+        <div class="stagger-item stagger-1 surface-card rounded-[22px] p-4 space-y-2.5">
+          <div class="text-xs font-bold text-ink-950">ルーム名</div>
+          <div class="flex gap-2">
+            <input id="set-app-title" type="text" value="${escapeHtml(s.appTitle)}" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink-950 outline-none" />
+            <button onclick="saveAppTitle()" class="px-4 rounded-xl bg-ink-950 text-white text-xs font-semibold active:scale-95 transition">反映する</button>
+          </div>
+        </div>
+
+        <!-- キャラクター＆背景カスタマイズ -->
+        <div class="stagger-item stagger-2 surface-card rounded-[22px] p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-ink-950">キャラクターと空間</div>
+              <div class="text-[10px] text-ink-400 mt-0.5">画像は自動最適化され端末内に保存されます</div>
+            </div>
+            ${s.charImage || s.bgImage ? `<button onclick="resetVisuals()" class="text-[11px] font-semibold text-vermilion">初期状態に戻す</button>` : ''}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="py-2.5 px-3 rounded-xl bg-ink-950 text-white text-xs font-semibold text-center cursor-pointer active:scale-95 transition">
+              キャラ画像を変更
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'char')" class="hidden" />
+            </label>
+            <label class="py-2.5 px-3 rounded-xl bg-black/[0.05] text-ink-950 text-xs font-semibold text-center cursor-pointer active:scale-95 transition">
+              背景画像を変更
+              <input type="file" accept="image/*" onchange="handleImageUpload(event, 'bg')" class="hidden" />
+            </label>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] font-medium text-ink-500 mb-1">
+                <span>キャラクターの表示サイズ</span><span id="val-scale" class="tabular-nums font-semibold text-ink-950">${s.charScale}%</span>
+              </div>
+              <input type="range" min="60" max="150" value="${s.charScale}" oninput="updateCharTransform('scale', this.value)" class="minimal-range w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-medium text-ink-500 mb-1">
+                <span>上下の配置バランス</span><span id="val-offset" class="tabular-nums font-semibold text-ink-950">${s.charOffsetY}px</span>
+              </div>
+              <input type="range" min="-120" max="120" value="${s.charOffsetY}" oninput="updateCharTransform('offset', this.value)" class="minimal-range w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 天気の地域 -->
+        <div class="stagger-item stagger-3 surface-card rounded-[22px] p-4 space-y-2.5">
+          <div class="text-xs font-bold text-ink-950">天気の観測エリア</div>
+          <div class="flex gap-2">
+            <select id="set-city" onchange="changeCity(this.value)" class="flex-1 bg-[#F6F6F4] border border-black/[0.07] rounded-xl px-3 py-2.5 text-xs font-semibold text-ink-950 outline-none">
+              ${cityOptions}
+              ${s.cityKey === 'gps' ? `<option value="gps" selected>現在地 (GPS)</option>` : ''}
+            </select>
+            <button onclick="useGpsWeather()" class="px-4 rounded-xl bg-black/[0.06] hover:bg-black/[0.1] text-ink-950 text-xs font-semibold active:scale-95 transition">現在地を取得</button>
+          </div>
+        </div>
+
+        <!-- データバックアップ -->
+        <div class="stagger-item stagger-4 surface-card rounded-[22px] p-4 space-y-3">
+          <div>
+            <div class="text-xs font-bold text-ink-950">データのバックアップと復元</div>
+            <div class="text-[10px] text-ink-400 mt-0.5">すべての記録はブラウザのローカル領域に完結しています</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportData()" class="py-2.5 rounded-xl bg-ink-950 text-white text-xs font-semibold active:scale-95 transition">JSONを書き出す</button>
+            <label class="py-2.5 rounded-xl bg-black/[0.05] text-ink-950 text-xs font-semibold text-center cursor-pointer active:scale-95 transition">
+              JSONから復元
+              <input type="file" accept="application/json" onchange="importData(event)" class="hidden" />
+            </label>
+          </div>
+          <button onclick="confirmResetAll()" class="w-full py-2.5 rounded-xl bg-vermilion/[0.08] text-vermilion text-xs font-semibold hover:bg-vermilion/15 transition">
+            全データを初期状態へリセット
+          </button>
+        </div>
+      `;
+    }
+
+    function saveAppTitle() {
+      const val = document.getElementById('set-app-title').value.trim();
+      state.settings.appTitle = val || 'My Room';
+      saveState();
+      showToast('ルーム名をホーム画面に反映しました');
+    }
+
+    function updateCharTransform(type, val) {
+      const num = parseInt(val, 10);
+      if (type === 'scale') {
+        state.settings.charScale = num;
+        document.getElementById('val-scale').textContent = `${num}%`;
+      } else {
+        state.settings.charOffsetY = num;
+        document.getElementById('val-offset').textContent = `${num}px`;
+      }
+      saveState();
+    }
+
+    // 画像リサイズ＆圧縮（localStorage容量溢れ防止）
+    function handleImageUpload(e, target) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = target === 'char' ? 900 : 1200;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // キャラは透過維持のためPNG、背景は容量削減のためJPEG
+          const dataUrl = target === 'char'
+            ? canvas.toDataURL('image/png')
+            : canvas.toDataURL('image/jpeg', 0.82);
+
+          if (target === 'char') state.settings.charImage = dataUrl;
+          else state.settings.bgImage = dataUrl;
+          saveState();
+          renderSheetContent();
+          showToast(target === 'char' ? 'キャラクターをホーム画面に反映しました' : '背景をホーム画面に反映しました');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetVisuals() {
+      state.settings.charImage = null;
+      state.settings.bgImage = null;
+      state.settings.charScale = 100;
+      state.settings.charOffsetY = 0;
+      saveState();
+      renderSheetContent();
+      showToast('キャラクターと背景を初期状態に戻しました');
+    }
+
+    function changeCity(key) {
+      state.settings.cityKey = key;
+      saveState();
+      fetchWeather(true);
+    }
+
+    function useGpsWeather() {
+      if (!navigator.geolocation) {
+        showToast('この環境は位置情報に対応していません');
+        return;
+      }
+      showToast('現在地を取得しています...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.settings.cityKey = 'gps';
+          state.settings.customLat = pos.coords.latitude;
+          state.settings.customLon = pos.coords.longitude;
+          state.settings.customCityName = '現在地';
+          saveState();
+          renderSheetContent();
+          fetchWeather(true);
+        },
+        () => showToast('位置情報の取得が許可されませんでした')
+      );
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `myroom-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップJSONを書き出しました');
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = {
+            ...structuredClone(defaultState),
+            ...parsed,
+            settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+          };
+          saveState();
+          renderSheetContent();
+          fetchWeather();
+          showToast('バックアップからデータを復元しました');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAll() {
+      askConfirm(
+        '全データのリセット',
+        'タスク・予定・収支・メモ・カスタム画像などすべてのローカルデータが削除されます。よろしいですか？',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = structuredClone(defaultState);
+          saveState();
+          renderSheetContent();
+          fetchWeather();
+          showToast('全データを初期状態へリセットしました');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 6. 初期化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      updateHomeWidgets();
+      fetchWeather();
+    });
+  </script>
+</body>
+</html>
